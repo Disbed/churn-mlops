@@ -1,0 +1,13 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+.env
+
+data/processed/*.csv
+
+*.log
+
+.pytest_cache/
+.ipynb_checkpoints/
