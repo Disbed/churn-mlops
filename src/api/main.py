@@ -10,6 +10,7 @@ from src.monitoring.metrics import REQUEST_COUNT, REQUEST_LATENCY
 from src.api.predict import predict_churn
 from src.api.schemas import CustomerFeatures, PredictionResponse
 from src.api.predict import MODEL_VERSION
+from src.api.predict import MODEL_METADATA
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -54,3 +55,7 @@ async def prometheus_middleware(request: Request, call_next):
 @app.get("/metrics")
 def metrics():
     return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+@app.get("/model")
+def model_info():
+    return MODEL_METADATA
