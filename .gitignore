@@ -11,3 +11,5 @@ data/processed/*.csv
 
 .pytest_cache/
 .ipynb_checkpoints/
+artifact_build/
+model_artifact.zip

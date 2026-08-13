@@ -1,0 +1,51 @@
+from src.data.preprocessing import run
+from src.models.train import train
+from src.models.evaluate import evaluate
+from src.experiments.tracker import log_experiment
+from src.models.registry import get_next_version, save_version, promote_to_latest
+import time
+
+ACCURACY_TRESHOLD = 0.72
+F1_TRESHOLD = 0.58
+
+def run_pipeline():
+    algorithm = "random_forest"
+    hyperparameters = {"n_estimators":200, "max_depth":10}
+
+    inicio = time.time()
+
+    X_train, X_test, y_train, y_test = run("data/raw/telco_churn.csv")
+
+    pipeline = train(X_train, y_train, algorithm =algorithm, **hyperparameters)
+    training_seconds = time.time() - inicio
+
+    metricas = evaluate(pipeline, X_test, y_test)
+    aprovado = metricas["accuracy"] >= ACCURACY_TRESHOLD and metricas["f1_score"] >= F1_TRESHOLD
+    status = "Aprovado" if aprovado else "Reprovado"
+
+    experiment = log_experiment(
+        algorithm="random_forest", 
+        hyperparameters=hyperparameters,
+        metrics=metricas,
+        training_seconds=training_seconds,
+        status=status,
+        )
+    if aprovado:
+        version = get_next_version()
+        metada ={
+            "version": version,
+            "algorithm": algorithm,
+            "hyperparameters": hyperparameters,
+            "experiment_id": experiment["experiment_id"],
+            "timestamp": experiment["timestamp"],
+        }
+        save_version(pipeline,metricas,metada,version)
+        promote_to_latest(version)
+        print(f"Modelo {version} aprovado e promovido para produção")
+    else:
+        print("Modelo reprovado no Quality Gate - não promovido.")
+
+    print(status,metricas)
+
+if __name__ == "__main__":
+    run_pipeline()
