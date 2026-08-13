@@ -1,10 +1,14 @@
 import json
+import os
 import shutil
 from pathlib import Path
 
 import joblib
+from dotenv import load_dotenv
 
-MODELS_DIR = Path("models")
+load_dotenv()
+
+MODELS_DIR = Path(os.getenv("MODELS_DIR", "models"))
 
 def get_next_version() -> str:
     MODELS_DIR.mkdir(exist_ok=True)

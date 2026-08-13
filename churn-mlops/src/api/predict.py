@@ -1,18 +1,23 @@
 import json
+import os
 from pathlib import Path
 
 import joblib
 import pandas as pd
+from dotenv import load_dotenv
 
 from src.api.schemas import CustomerFeatures
 
-MODEL_DIR = Path("models/latest")
+load_dotenv()
+
+MODEL_DIR = Path(os.getenv("MODELS_DIR", "models")) / "latest"
 
 _pipeline = joblib.load(MODEL_DIR / "model.pkl")
 with open(MODEL_DIR / "metadata.json") as f:
     _metadata = json.load(f)
 
 MODEL_VERSION = _metadata["version"]
+MODEL_METADATA = _metadata
 
 def predict_churn(features: CustomerFeatures) -> dict:
     df = pd.DataFrame([features.model_dump()])
