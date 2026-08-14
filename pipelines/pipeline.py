@@ -29,15 +29,24 @@ def run_pipeline():
     aprovado = metricas["accuracy"] >= ACCURACY_THRESHOLD and metricas["f1_score"] >= F1_THRESHOLD
     status = "Aprovado" if aprovado else "Reprovado"
 
+    version = get_next_version() if aprovado else None
+
     experiment = log_experiment(
-        algorithm="random_forest", 
+        algorithm="random_forest",
         hyperparameters=hyperparameters,
         metrics=metricas,
         training_seconds=training_seconds,
         status=status,
+        model_version=version,
         )
+    result = {
+        "status": status,
+        "model_version": None,
+        "experiment_id": experiment["experiment_id"],
+        "metrics": metricas,
+    }
+
     if aprovado:
-        version = get_next_version()
         metada ={
             "version": version,
             "algorithm": algorithm,
@@ -47,11 +56,13 @@ def run_pipeline():
         }
         save_version(pipeline,metricas,metada,version)
         promote_to_latest(version)
+        result["model_version"] = version
         print(f"Modelo {version} aprovado e promovido para produção")
     else:
         print("Modelo reprovado no Quality Gate - não promovido.")
 
     print(status,metricas)
+    return result
 
 if __name__ == "__main__":
     run_pipeline()

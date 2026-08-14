@@ -20,7 +20,7 @@
       }
     },
     "training_seconds": 1.1,
-    "model_version": null,
+    "model_version": "v1",
     "status": "Aprovado"
   },
   {
@@ -44,7 +44,7 @@
       }
     },
     "training_seconds": 1.13,
-    "model_version": null,
+    "model_version": "v2",
     "status": "Aprovado"
   },
   {
@@ -68,7 +68,55 @@
       }
     },
     "training_seconds": 0.78,
-    "model_version": null,
+    "model_version": "v3",
+    "status": "Aprovado"
+  },
+  {
+    "experiment_id": 4,
+    "timestamp": "2026-08-14T13:34:23.534972",
+    "algorithm": "random_forest",
+    "hyperparameters": {
+      "n_estimators": 200,
+      "max_depth": 10
+    },
+    "metrics": {
+      "accuracy": 0.7537,
+      "f1_score": 0.6199,
+      "precision": 0.525,
+      "recall": 0.7567,
+      "confusion_matrix": {
+        "true_negative": 779,
+        "false_positive": 256,
+        "false_negative": 91,
+        "true_positive": 283
+      }
+    },
+    "training_seconds": 1.84,
+    "model_version": "v4",
+    "status": "Aprovado"
+  },
+  {
+    "experiment_id": 5,
+    "timestamp": "2026-08-14T13:36:15.055629",
+    "algorithm": "random_forest",
+    "hyperparameters": {
+      "n_estimators": 200,
+      "max_depth": 10
+    },
+    "metrics": {
+      "accuracy": 0.7537,
+      "f1_score": 0.6199,
+      "precision": 0.525,
+      "recall": 0.7567,
+      "confusion_matrix": {
+        "true_negative": 779,
+        "false_positive": 256,
+        "false_negative": 91,
+        "true_positive": 283
+      }
+    },
+    "training_seconds": 1.35,
+    "model_version": "v5",
     "status": "Aprovado"
   }
 ]

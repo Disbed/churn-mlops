@@ -6,6 +6,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY src/ ./src
+COPY pipelines/ ./pipelines
+COPY data/ ./data
 COPY models/latest/ ./models/latest
 
 EXPOSE 8000

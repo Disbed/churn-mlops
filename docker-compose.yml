@@ -7,6 +7,9 @@ services:
       - MODELS_DIR=${MODELS_DIR:-models}
       - ACCURACY_THRESHOLD=${ACCURACY_THRESHOLD:-0.72}
       - F1_THRESHOLD=${F1_THRESHOLD:-0.58}
+    volumes:
+      - ./models:/app/models
+      - ./experiments:/app/experiments
     ports:
      - "8000:8000"
 
