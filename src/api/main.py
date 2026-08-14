@@ -7,10 +7,9 @@ from fastapi.responses import Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from src.monitoring.metrics import REQUEST_COUNT, REQUEST_LATENCY
-from src.api.predict import predict_churn
+from src.api.predict import predict_churn, reload_model, get_model_metadata, get_model_version
 from src.api.schemas import CustomerFeatures, PredictionResponse
-from src.api.predict import MODEL_VERSION
-from src.api.predict import MODEL_METADATA
+from pipelines.pipeline import run_pipeline
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -36,9 +35,25 @@ def predict(features: CustomerFeatures):
 def health():
     return{
         "status": "ok",
-        "model_loaded": MODEL_VERSION is not None,
-        "model_version": MODEL_VERSION,
+        "model_loaded": get_model_version() is not None,
+        "model_version": get_model_version(),
     }
+
+
+@app.post("/train")
+def train():
+    logger.info("Treinamento solicitado via API")
+    try:
+        result = run_pipeline()
+    except Exception:
+        logger.exception("Erro ao treinar o modelo")
+        raise HTTPException(status_code=500, detail="Erro interno ao treinar o modelo")
+
+    if result["status"] == "Aprovado":
+        reload_model()
+        logger.info(f"Modelo recarregado em memória: {result['model_version']}")
+
+    return result
 
 @app.middleware("http")
 async def prometheus_middleware(request: Request, call_next):
@@ -58,4 +73,4 @@ def metrics():
 
 @app.get("/model")
 def model_info():
-    return MODEL_METADATA
+    return get_model_metadata()

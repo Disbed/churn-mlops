@@ -15,13 +15,17 @@ flowchart TD
     E -- Aprovado --> R[registry.py<br/>models/vN + models/latest]
     R --> T
 
-    R --> P[predict.py<br/>carrega models/latest]
+    R --> P[predict.py<br/>modelo em memória]
     P --> API[FastAPI<br/>main.py]
     API --> EP1[/predict/]
     API --> EP2[/health/]
     API --> EP3[/model/]
     API --> EP4[/metrics/]
+    API --> EP5[/train/]
     API --> DOC[Swagger / OpenAPI]
+
+    EP5 -.dispara.-> B
+    EP5 -.reload_model após aprovar.-> P
 
     EP4 --> PROM[Prometheus<br/>scrape /metrics]
     PROM --> GRAF[Grafana<br/>dashboard]
@@ -34,12 +38,13 @@ flowchart TD
 ```
 
 **Fluxo de execução:**
-1. O **pipeline de treinamento** (`pipelines/pipeline.py`) roda localmente (fora do Docker — é uma etapa de desenvolvimento/treino, não de serving): carrega o dataset, pré-processa, treina um `RandomForestClassifier` dentro de um `sklearn.Pipeline`, avalia no conjunto de teste, e aplica o **Quality Gate**.
+1. O **pipeline de treinamento** (`pipelines/pipeline.py`) carrega o dataset, pré-processa, treina um `RandomForestClassifier` dentro de um `sklearn.Pipeline`, avalia no conjunto de teste, e aplica o **Quality Gate**. Pode ser executado de duas formas: localmente (`python3 -m pipelines.pipeline`) ou via `POST /train` na própria API (ver "Treinando um novo modelo").
 2. Todo experimento é registrado em `experiments/experiments.json`, aprovado ou não.
 3. Se aprovado, uma nova versão é salva em `models/vN/` (modelo + métricas + metadados) e promovida para `models/latest/`.
-4. A **API FastAPI** carrega `models/latest/` uma única vez ao iniciar e serve `/predict`, `/health`, `/model` e `/metrics`.
-5. O **Prometheus** faz scrape de `/metrics` a cada 5s; o **Grafana** consome o Prometheus como fonte de dados e exibe o dashboard operacional.
-6. **API + Prometheus + Grafana** sobem juntos via `docker compose up --build` — o treinamento **não** faz parte desse comando (ver seção "Treinando um novo modelo").
+4. A **API FastAPI** carrega `models/latest/` em memória ao iniciar e serve `/predict`, `/health`, `/model`, `/metrics` e `/train`.
+5. Quando `/train` gera uma versão aprovada, a API recarrega o modelo em memória automaticamente (`reload_model()`) — sem reiniciar o container.
+6. O **Prometheus** faz scrape de `/metrics` a cada 5s; o **Grafana** consome o Prometheus como fonte de dados e exibe o dashboard operacional.
+7. **API + Prometheus + Grafana** sobem juntos via `docker compose up --build`. `models/` e `experiments/` são montados como volumes, então qualquer treino (local ou via `/train`) persiste no host, independente do ciclo de vida dos containers.
 
 ## Requisitos
 
@@ -77,7 +82,17 @@ Os thresholds foram calibrados comparando `RandomForestClassifier` e `LogisticRe
 
 ## Treinando um novo modelo
 
-O pipeline de treinamento roda fora do Docker (ambiente de desenvolvimento, não de serving):
+Existem duas formas equivalentes de disparar o pipeline — ambas fazem exatamente o mesmo fluxo (carregar dados → pré-processar → treinar → avaliar → Quality Gate → registrar):
+
+**Opção A — via API (recomendado com Docker Compose rodando):**
+
+```bash
+curl -X POST http://localhost:8000/train
+```
+
+Se aprovado, a API **recarrega o modelo em memória automaticamente** (`reload_model()`) — a nova versão já passa a ser servida por `/predict` na chamada seguinte, sem precisar reiniciar ou rebuildar nenhum container. `models/` e `experiments/` são volumes montados no `docker-compose.yml`, então a nova versão fica persistida no seu disco (`models/vN/`), não só dentro do container.
+
+**Opção B — localmente, fora do Docker:**
 
 ```bash
 python3 -m venv venv
@@ -87,18 +102,18 @@ pip install -r requirements.txt
 python3 -m pipelines.pipeline
 ```
 
-O que acontece:
-1. Carrega `data/raw/telco_churn.csv`, limpa e divide em treino/teste (80/20, estratificado).
-2. Treina o `RandomForestClassifier`.
-3. Avalia e aplica o Quality Gate (`ACCURACY_THRESHOLD`/`F1_THRESHOLD` do `.env`).
-4. Registra o experimento em `experiments/experiments.json` — **sempre**, aprovado ou não.
-5. Se aprovado: cria `models/vN/` (nova versão) e promove para `models/latest/`.
-
-Depois de treinar uma nova versão aprovada, rebuilde a API para ela passar a servir o novo modelo (a API carrega `models/latest/` uma única vez na inicialização, não observa o disco em tempo real):
+Nesse caso, se a API já estiver rodando via Docker Compose, ela **não** percebe a nova versão sozinha (só o `/train` faz o hot-reload automático) — rebuilde/reinicie pra ela carregar:
 
 ```bash
 docker compose up -d --build api
 ```
+
+**O que acontece em ambos os casos:**
+1. Carrega `data/raw/telco_churn.csv`, limpa e divide em treino/teste (80/20, estratificado).
+2. Treina o `RandomForestClassifier`.
+3. Avalia e aplica o Quality Gate (`ACCURACY_THRESHOLD`/`F1_THRESHOLD` do `.env`).
+4. Registra o experimento em `experiments/experiments.json` — **sempre**, aprovado ou não, já com a versão do modelo vinculada quando aprovado.
+5. Se aprovado: cria `models/vN/` (nova versão) e promove para `models/latest/`.
 
 ## Experiment Tracking
 
@@ -117,7 +132,7 @@ Cada execução do pipeline fica registrada em `experiments/experiments.json`:
 }
 ```
 
-`model_version` fica `null` quando o experimento é reprovado — ele nunca gera uma versão no Model Registry.
+`model_version` fica `null` quando o experimento é reprovado — ele nunca gera uma versão no Model Registry. Quando aprovado, `model_version` já reflete a versão real assim que o experimento é registrado (a rastreabilidade funciona nos dois sentidos: `experiments.json` → versão, e `models/vN/metadata.json` → `experiment_id` de origem).
 
 ## Model Registry e versionamento
 
@@ -144,6 +159,7 @@ Documentação interativa completa em `http://localhost:8000/docs`.
 | `/health` | GET | Confirma que a API está no ar e o modelo carregado |
 | `/model` | GET | Metadados do modelo em produção (versão, algoritmo, hiperparâmetros, experimento de origem) |
 | `/metrics` | GET | Métricas no formato Prometheus (uso interno do Prometheus, não pensado para consumo humano) |
+| `/train` | POST | Dispara o pipeline de treinamento; se aprovado, recarrega o modelo em memória automaticamente |
 
 Exemplo de chamada:
 
