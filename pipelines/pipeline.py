@@ -1,12 +1,18 @@
+import os
+import time
+
+from dotenv import load_dotenv
+
 from src.data.preprocessing import run
 from src.models.train import train
 from src.models.evaluate import evaluate
 from src.experiments.tracker import log_experiment
 from src.models.registry import get_next_version, save_version, promote_to_latest
-import time
 
-ACCURACY_TRESHOLD = 0.72
-F1_TRESHOLD = 0.58
+load_dotenv()
+
+ACCURACY_THRESHOLD = float(os.getenv("ACCURACY_THRESHOLD", "0.72"))
+F1_THRESHOLD = float(os.getenv("F1_THRESHOLD", "0.58"))
 
 def run_pipeline():
     algorithm = "random_forest"
@@ -20,7 +26,7 @@ def run_pipeline():
     training_seconds = time.time() - inicio
 
     metricas = evaluate(pipeline, X_test, y_test)
-    aprovado = metricas["accuracy"] >= ACCURACY_TRESHOLD and metricas["f1_score"] >= F1_TRESHOLD
+    aprovado = metricas["accuracy"] >= ACCURACY_THRESHOLD and metricas["f1_score"] >= F1_THRESHOLD
     status = "Aprovado" if aprovado else "Reprovado"
 
     experiment = log_experiment(

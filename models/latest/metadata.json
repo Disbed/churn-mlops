@@ -1,10 +1,10 @@
 {
-  "version": "v2",
+  "version": "v3",
   "algorithm": "random_forest",
   "hyperparameters": {
     "n_estimators": 200,
     "max_depth": 10
   },
-  "experiment_id": 2,
-  "timestamp": "2026-08-12T16:25:08.819318"
+  "experiment_id": 3,
+  "timestamp": "2026-08-13T17:38:48.550529"
 }
