@@ -3,6 +3,7 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     environment:
       - MODELS_DIR=${MODELS_DIR:-models}
       - ACCURACY_THRESHOLD=${ACCURACY_THRESHOLD:-0.72}

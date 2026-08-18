@@ -3,13 +3,12 @@ import time
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import Response
-
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
-from src.monitoring.metrics import REQUEST_COUNT, REQUEST_LATENCY
-from src.api.predict import predict_churn, reload_model, get_model_metadata, get_model_version
-from src.api.schemas import CustomerFeatures, PredictionResponse
 from pipelines.pipeline import run_pipeline
+from src.api.predict import get_model_metadata, get_model_version, predict_churn, reload_model
+from src.api.schemas import CustomerFeatures, PredictionResponse
+from src.monitoring.metrics import REQUEST_COUNT, REQUEST_LATENCY
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)

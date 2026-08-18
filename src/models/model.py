@@ -1,10 +1,11 @@
 from sklearn.compose import ColumnTransformer
-from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-from src.data.preprocessing import NUMERIC_COLUMNS, CATEGORICAL_COLUMNS
+from src.data.preprocessing import CATEGORICAL_COLUMNS, NUMERIC_COLUMNS
+
 
 def build_pipeline(algorithm: str = "random_forest", random_state: int = 42, **hyperparams) -> Pipeline:
     if algorithm == "random_forest":

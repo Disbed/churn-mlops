@@ -4,10 +4,10 @@ import time
 from dotenv import load_dotenv
 
 from src.data.preprocessing import run
-from src.models.train import train
-from src.models.evaluate import evaluate
 from src.experiments.tracker import log_experiment
-from src.models.registry import get_next_version, save_version, promote_to_latest
+from src.models.evaluate import evaluate
+from src.models.registry import get_next_version, promote_to_latest, save_version
+from src.models.train import train
 
 load_dotenv()
 
