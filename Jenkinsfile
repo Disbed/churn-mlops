@@ -1,0 +1,79 @@
+pipeline {
+    agent none
+
+    triggers {
+        pollSCM('H/5 * * * *')
+    }
+
+    environment {
+        IMAGE_NAME = "churn-mlops-api"
+    }
+
+    stages {
+        stage('Checkout') {
+            agent any
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Install & Lint') {
+            agent { docker { image 'python:3.12-slim'; args '-u root' } }
+            steps {
+                sh '''
+                    pip install --no-cache-dir -r requirements.txt -r requirements-dev.txt
+                    ruff check .
+                '''
+            }
+        }
+
+        stage('Test') {
+            agent { docker { image 'python:3.12-slim'; args '-u root' } }
+            steps {
+                sh '''
+                    pip install --no-cache-dir -r requirements.txt -r requirements-dev.txt
+                    python -m pytest tests/ -v --junitxml=test-results.xml
+                '''
+            }
+            post { always { junit 'test-results.xml' } }
+        }
+
+        stage('Build Image') {
+            agent any
+            steps {
+                sh "docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest -f docker/Dockerfile ."
+            }
+        }
+
+        stage('Smoke Test') {
+            agent any
+            steps {
+                sh '''
+                    docker rm -f churn_smoke_test || true
+                    docker run -d --name churn_smoke_test -p 18000:8000 ${IMAGE_NAME}:latest
+                    for i in $(seq 1 15); do
+                        sleep 2
+                        curl -sf http://localhost:18000/health && break
+                        if [ "$i" = "15" ]; then
+                            docker logs churn_smoke_test
+                            exit 1
+                        fi
+                    done
+                '''
+            }
+            post { always { sh 'docker rm -f churn_smoke_test || true' } }
+        }
+
+        stage('Deploy (CD)') {
+            when { branch 'main' }
+            agent any
+            steps {
+                sh 'docker compose -f docker-compose.yml up -d --build api'
+            }
+        }
+    }
+
+    post {
+        always { sh 'docker system prune -f --filter "until=24h" || true' }
+    }
+}

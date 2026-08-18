@@ -1,4 +1,11 @@
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, confusion_matrix
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+)
+
 
 def evaluate(pipeline, X_test, y_test) -> dict:
     y_pred = pipeline.predict(X_test)

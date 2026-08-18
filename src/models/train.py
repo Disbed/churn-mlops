@@ -2,6 +2,7 @@ from sklearn.pipeline import Pipeline
 
 from src.models.model import build_pipeline
 
+
 def train(X_train, y_train, algorithm: str = "random_forest", random_state: int = 42, **hyperparams) -> Pipeline:
     pipeline = build_pipeline(algorithm=algorithm, random_state=random_state, **hyperparams)
     pipeline.fit(X_train, y_train)

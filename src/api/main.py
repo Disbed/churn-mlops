@@ -3,13 +3,12 @@ import time
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import Response
-
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
-from src.monitoring.metrics import REQUEST_COUNT, REQUEST_LATENCY
-from src.api.predict import predict_churn, reload_model, get_model_metadata, get_model_version
-from src.api.schemas import CustomerFeatures, PredictionResponse
 from pipelines.pipeline import run_pipeline
+from src.api.predict import get_model_metadata, get_model_version, predict_churn, reload_model
+from src.api.schemas import CustomerFeatures, PredictionResponse
+from src.monitoring.metrics import REQUEST_COUNT, REQUEST_LATENCY
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -20,7 +19,10 @@ app = FastAPI(
     version="1.0.0",
 )
 
-@app.post("/predict", response_model=PredictionResponse)
+@app.post("/predict", 
+          response_model=PredictionResponse,
+          description="Recebe um corpo e faz a predição"
+          )
 def predict(features: CustomerFeatures):
     logger.info("Requisição de predição recebida")
     try:
@@ -31,7 +33,8 @@ def predict(features: CustomerFeatures):
     logger.info(f"Predição: {result['churn_prediction']} (probabilidade={result['churn_probability']})")
     return result
 
-@app.get("/health")
+@app.get("/health",
+         description="Retorna o Status da Aplicação, Algoritmo que foi treinado e Versão do Modelo")
 def health():
     return{
         "status": "ok",
@@ -40,7 +43,8 @@ def health():
     }
 
 
-@app.post("/train")
+@app.post("/train",
+          description="Executa o pipeline de Treino do modelo")
 def train():
     logger.info("Treinamento solicitado via API")
     try:
@@ -67,10 +71,12 @@ async def prometheus_middleware(request: Request, call_next):
 
     return response
 
-@app.get("/metrics")
+@app.get("/metrics",
+         description="Retorna as métricas do modelo que o Prometheus trás")
 def metrics():
     return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
-@app.get("/model")
+@app.get("/model",
+         description="Retorna os dados do modelo")
 def model_info():
     return get_model_metadata()
