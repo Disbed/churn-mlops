@@ -74,6 +74,7 @@ pipeline {
             agent any
             steps {
                 sh '''
+                    git config --global --add safe.directory "/home/gabriel/Área de Trabalho/Trabalho/MLOps"
                     cd "/home/gabriel/Área de Trabalho/Trabalho/MLOps"
                     git fetch origin main
                     git checkout main
