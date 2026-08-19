@@ -35,7 +35,12 @@ pipeline {
                     python -m pytest tests/ -v --junitxml=test-results.xml
                 '''
             }
-            post { always { junit 'test-results.xml' } }
+            post { 
+                always { 
+                    sh 'chown -R 1000:1000 . || true'
+                    junit 'test-results.xml' 
+                } 
+            }
         }
 
         stage('Build Image') {
