@@ -74,6 +74,10 @@ pipeline {
     }
 
     post {
-        always { sh 'docker system prune -f --filter "until=24h" || true' }
+        always { 
+            node("") {
+                sh 'docker system prune -f --filter "until=24h" || true' 
+            }
+            
     }
 }
