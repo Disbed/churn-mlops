@@ -50,16 +50,17 @@ pipeline {
             }
         }
 
-        stage('Smoke Test') {
+         stage('Smoke Test') {
             agent any
             steps {
                 sh '''
                     docker rm -f churn_smoke_test || true
-                    docker run -d --name churn_smoke_test -p 18000:8000 ${IMAGE_NAME}:latest
+                    docker run -d --name churn_smoke_test ${IMAGE_NAME}:latest
                     for i in $(seq 1 15); do
                         sleep 2
-                        curl -sf http://localhost:18000/health && break
+                        docker exec churn_smoke_test python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')" && break
                         if [ "$i" = "15" ]; then
+                            echo "Smoke test failed: /health never became healthy"
                             docker logs churn_smoke_test
                             exit 1
                         fi
