@@ -71,7 +71,6 @@ pipeline {
         }
 
         stage('Deploy (CD)') {
-            when { branch 'main' }
             agent any
             steps {
                 sh 'docker compose -f docker-compose.yml up -d --build api'
