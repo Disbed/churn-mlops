@@ -71,8 +71,6 @@ pipeline {
         }
 
         stage('Deploy (CD)') {
-            sh 'echo "BRANCH_NAME=${BRANCH_NAME} GIT_BRANCH=${GIT_BRANCH}"'
-            when { branch 'main' }
             agent any
             steps {
                 sh 'docker compose -f docker-compose.yml up -d --build api'
