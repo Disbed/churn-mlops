@@ -73,14 +73,16 @@ pipeline {
         stage('Deploy (CD)') {
             agent any
             steps {
-                sh '''
-                    git config --global --add safe.directory "/home/gabriel/Área de Trabalho/Trabalho/MLOps"
-                    cd "/home/gabriel/Área de Trabalho/Trabalho/MLOps"
-                    git fetch origin main
-                    git checkout main
-                    git pull origin main
-                    docker compose -f docker-compose.yml up -d --build api
-                '''
+                withCredentials([usernamePassword(credentialsId: 'github-pat2', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_PASS')]) {
+                    sh '''
+                        git config --global --add safe.directory "/home/gabriel/Área de Trabalho/Trabalho/MLOps"
+                        cd "/home/gabriel/Área de Trabalho/Trabalho/MLOps"
+                        git fetch https://${GIT_USER}:${GIT_PASS}@github.com/Disbed/churn-mlops.git main
+                        git checkout main
+                        git merge --ff-only FETCH_HEAD
+                        docker compose -f docker-compose.yml up -d --build api
+                    '''
+                }
             }
         }
     }
