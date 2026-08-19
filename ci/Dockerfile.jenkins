@@ -17,6 +17,10 @@ ARG DOCKER_GID=138
 RUN groupadd -g ${DOCKER_GID} docker || groupmod -g ${DOCKER_GID} docker || true
 RUN usermod -aG docker jenkins
 
+ARG HOST_GID=1001
+RUN groupadd -g ${HOST_GID} hostproject || true
+RUN usermod -aG ${HOST_GID} jenkins
+
 USER jenkins
 
 COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
