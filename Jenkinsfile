@@ -73,7 +73,13 @@ pipeline {
         stage('Deploy (CD)') {
             agent any
             steps {
-                sh 'docker compose -f docker-compose.yml up -d --build api'
+                sh '''
+                    cd "/home/gabriel/Área de Trabalho/Trabalho/MLOps"
+                    git fetch origin main
+                    git checkout main
+                    git pull origin main
+                    docker compose -f docker-compose.yml up -d --build api
+                '''
             }
         }
     }
